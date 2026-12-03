@@ -82,6 +82,26 @@ func TestListActivity_NewRequest(t *testing.T) {
 	require.Equal(t, MockNickname("bob"), activity.From.Nickname)
 }
 
+func TestListActivity_Mention(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/activity/list").
+		Reply(200).
+		JSON(`{"data":[{"type":"mention","id":5,"instant":"2026-10-06T09:30:47.408013Z","isRead":false,"post":{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"rich":{"markdown":"hi ![](friendly://entity?id=0)","entities":{"0":{"type":"mention","user":{"id":1}}}},"owner":{"id":2},"edited":false}}],"nextId":null}`)
+
+	client := NewClient()
+	page, err := client.ListActivity(context.Background(), nil, nil)
+
+	require.NoError(t, err)
+
+	activity := page.Data[0]
+	require.Equal(t, "mention", activity.Type)
+	require.Nil(t, activity.From)
+	require.Equal(t, MockUserId(2), activity.Post.Owner.Id)
+	require.Equal(t, MockUserId(1), activity.Post.Rich.Entities[MockRichEntityId(0)].User.Id)
+}
+
 func TestListActivity_Cursor(t *testing.T) {
 	defer gock.Off()
 
