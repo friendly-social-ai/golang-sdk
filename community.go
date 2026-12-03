@@ -2,7 +2,10 @@ package sdk
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"time"
 )
 
@@ -78,6 +81,26 @@ type communityEditRequest struct {
 	Rich editAccountValue[CommunityPostRich] `json:"rich"`
 }
 
+// richEntityNotAllowed reads RichEntityNotAllowedError from a 409 response.
+func richEntityNotAllowed(err error) (RichEntityNotAllowedError, bool) {
+	var apiErr APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != http.StatusConflict {
+		return RichEntityNotAllowedError{}, false
+	}
+
+	var body struct {
+		Id     int64 `json:"id"`
+		Reason struct {
+			Type string `json:"type"`
+		} `json:"reason"`
+	}
+	if json.Unmarshal(apiErr.Body, &body) != nil {
+		return RichEntityNotAllowedError{}, false
+	}
+
+	return RichEntityNotAllowedError{Id: NewRichEntityId(body.Id), Reason: body.Reason.Type}, true
+}
+
 func cursorPath(path string, cursor *CursorId) string {
 	if cursor == nil {
 		return path
@@ -87,6 +110,7 @@ func cursorPath(path string, cursor *CursorId) string {
 }
 
 // PostCommunity creates community post with provided rich text, as a reply when replyTo is not nil, and returns it.
+// It returns RichEntityNotAllowedError when rich text mentions a user who isn't Authorization's friend.
 func (c *Client) PostCommunity(ctx context.Context, auth *Authorization, rich CommunityPostRich, replyTo *CommunityPostDescriptor) (*CommunityPost, error) {
 	req := communityPostRequest{Rich: rich}
 	if replyTo != nil {
@@ -106,6 +130,10 @@ func (c *Client) postCommunity(ctx context.Context, auth *Authorization, req com
 	var resp CommunityPost
 	err := c.do(ctx, auth, "POST", "/community", req, &resp)
 	if err != nil {
+		if notAllowed, ok := richEntityNotAllowed(err); ok {
+			err = notAllowed
+		}
+
 		return nil, fmt.Errorf("failed to post community: %w", err)
 	}
 

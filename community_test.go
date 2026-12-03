@@ -90,6 +90,23 @@ func TestPostCommunity_Failed(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestPostCommunity_EntityNotAllowed(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community").
+		Reply(409).
+		JSON(`{"id":0,"reason":{"type":"not_found"}}`)
+
+	client := NewClient()
+	rich := MockCommunityPostRich(NewRichEntityId(0).Markdown(), map[RichEntityId]RichEntityPayload{NewRichEntityId(0): NewRichMention(MockUserId(3))})
+	_, err := client.PostCommunity(context.Background(), nil, rich, nil)
+
+	var notAllowed RichEntityNotAllowedError
+	require.ErrorAs(t, err, &notAllowed)
+	require.Equal(t, RichEntityNotAllowedError{Id: MockRichEntityId(0), Reason: "not_found"}, notAllowed)
+}
+
 func TestListCommunity_Success(t *testing.T) {
 	defer gock.Off()
 

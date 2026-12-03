@@ -71,3 +71,16 @@ type RichEntityPayload struct {
 func NewRichMention(id UserId) RichEntityPayload {
 	return RichEntityPayload{Type: "mention", UserId: id}
 }
+
+// --- RICH ENTITY NOT ALLOWED ---
+
+// RichEntityNotAllowedError reports entity Id of rich text that Authorization may not use. Reason "not_found" means
+// the mentioned user isn't Authorization's friend.
+type RichEntityNotAllowedError struct {
+	Id     RichEntityId
+	Reason string
+}
+
+func (e RichEntityNotAllowedError) Error() string {
+	return fmt.Sprintf("rich entity %d not allowed: %s", e.Id.value, e.Reason)
+}
