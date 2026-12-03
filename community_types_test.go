@@ -16,10 +16,6 @@ func MockCommunityPostAccessHash(s string) CommunityPostAccessHash {
 	return CommunityPostAccessHash{value: s}
 }
 
-func MockCommunityPostText(s string) CommunityPostText {
-	return CommunityPostText{value: s}
-}
-
 func MockCommunityPostRich(markdown string, entities map[RichEntityId]RichEntityPayload) CommunityPostRich {
 	return CommunityPostRich{markdown: markdown, entities: entities}
 }
@@ -63,33 +59,6 @@ func TestCommunityTypes(t *testing.T) {
 		err = json.Unmarshal(data, &loadedHash)
 		require.NoError(t, err)
 		require.Equal(t, hash, loadedHash)
-	})
-
-	t.Run("CommunityPostText", func(t *testing.T) {
-		text, err := NewCommunityPostText("hello")
-		require.NoError(t, err)
-		require.Equal(t, MockCommunityPostText("hello"), text)
-		require.Equal(t, "hello", text.Value())
-
-		_, err = NewCommunityPostText(strings.Repeat("😀", 4096))
-		require.NoError(t, err)
-
-		_, err = NewCommunityPostText(strings.Repeat("1", 4097))
-		require.Error(t, err)
-		require.ErrorIs(t, err, ErrTooLongCommunityPostText)
-
-		_, err = NewCommunityPostText("")
-		require.Error(t, err)
-		require.ErrorIs(t, err, ErrEmptyCommunityPostText)
-
-		data, err := json.Marshal(text)
-		require.NoError(t, err)
-		require.Equal(t, `"hello"`, string(data))
-
-		var loadedText CommunityPostText
-		err = json.Unmarshal(data, &loadedText)
-		require.NoError(t, err)
-		require.Equal(t, text, loadedText)
 	})
 
 	t.Run("CommunityPostRich", func(t *testing.T) {

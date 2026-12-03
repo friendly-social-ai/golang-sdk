@@ -75,7 +75,7 @@ type communityPostReplyTo struct {
 }
 
 type communityEditRequest struct {
-	Text editAccountValue[CommunityPostText] `json:"text"`
+	Rich editAccountValue[CommunityPostRich] `json:"rich"`
 }
 
 func cursorPath(path string, cursor *CursorId) string {
@@ -147,18 +147,19 @@ func (c *Client) GetCommunityReplies(ctx context.Context, auth *Authorization, p
 	return &resp, nil
 }
 
-// EditCommunityPost replaces text of Authorization's community post.
-func (c *Client) EditCommunityPost(ctx context.Context, auth *Authorization, id CommunityPostId, text CommunityPostText) error {
+// EditCommunityPost replaces rich text of Authorization's community post and returns the edited post.
+func (c *Client) EditCommunityPost(ctx context.Context, auth *Authorization, id CommunityPostId, rich CommunityPostRich) (*CommunityPost, error) {
 	req := communityEditRequest{
-		Text: editAccountValue[CommunityPostText]{Value: text},
+		Rich: editAccountValue[CommunityPostRich]{Value: rich},
 	}
 
-	err := c.do(ctx, auth, "POST", fmt.Sprintf("/community/%d/edit", id.value), req, nil)
+	var resp CommunityPost
+	err := c.do(ctx, auth, "POST", fmt.Sprintf("/community/%d/edit", id.value), req, &resp)
 	if err != nil {
-		return fmt.Errorf("failed to edit community post: %w", err)
+		return nil, fmt.Errorf("failed to edit community post: %w", err)
 	}
 
-	return nil
+	return &resp, nil
 }
 
 // DeleteCommunityPost deletes Authorization's community post.

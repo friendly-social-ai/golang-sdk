@@ -251,13 +251,18 @@ func TestEditCommunityPost_Success(t *testing.T) {
 		MatchHeader("Content-Type", "application/json").
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
-		JSON(`{"text":{"value":"updated"}}`).
-		Reply(200)
+		JSON(`{"rich":{"value":{"markdown":"updated","entities":{}}}}`).
+		Reply(200).
+		JSON(`{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"updated","entities":{}},"owner":{"id":1},"edited":true}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	err := client.EditCommunityPost(context.Background(), auth, MockCommunityPostId(7), MockCommunityPostText("updated"))
+	post, err := client.EditCommunityPost(context.Background(), auth, MockCommunityPostId(7), MockCommunityPostRich("updated", nil))
+
 	require.NoError(t, err)
+	expected := mockCommunityPost(7, 1, "updated")
+	expected.Edited = true
+	require.Equal(t, &expected, post)
 }
 
 func TestEditCommunityPost_Failed(t *testing.T) {
@@ -268,7 +273,7 @@ func TestEditCommunityPost_Failed(t *testing.T) {
 		Reply(404)
 
 	client := NewClient()
-	err := client.EditCommunityPost(context.Background(), nil, MockCommunityPostId(7), MockCommunityPostText("updated"))
+	_, err := client.EditCommunityPost(context.Background(), nil, MockCommunityPostId(7), MockCommunityPostRich("updated", nil))
 	require.Error(t, err)
 }
 

@@ -4,13 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"unicode/utf16"
-	"unicode/utf8"
 )
 
 var (
 	ErrCommunityPostAccessHashLengthMustBe256 = fmt.Errorf("community post access hash must be 256 characters long")
-	ErrEmptyCommunityPostText                 = fmt.Errorf("community post text must not be empty")
-	ErrTooLongCommunityPostText               = fmt.Errorf("community post text must be at most 4096 characters long")
 	ErrEmptyCommunityPostRich                 = fmt.Errorf("community post markdown must not be empty")
 	ErrTooLongCommunityPostRich               = fmt.Errorf("community post markdown must be at most 10240 characters long")
 	ErrTooManyCommunityPostEntities           = fmt.Errorf("community post must have at most 1000 entities")
@@ -68,39 +65,6 @@ func (h CommunityPostAccessHash) MarshalJSON() ([]byte, error) {
 
 func (h *CommunityPostAccessHash) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &h.value)
-}
-
-// --- COMMUNITY POST TEXT ---
-
-// CommunityPostText represents the text content of community post.
-type CommunityPostText struct {
-	value string
-}
-
-// Value returns CommunityPostText as a plain string.
-func (t CommunityPostText) Value() string {
-	return t.value
-}
-
-// NewCommunityPostText creates new CommunityPostText or returns an error if it is empty or longer than 4096 characters.
-func NewCommunityPostText(s string) (CommunityPostText, error) {
-	if s == "" {
-		return CommunityPostText{}, ErrEmptyCommunityPostText
-	}
-
-	if n := utf8.RuneCountInString(s); n > 4096 {
-		return CommunityPostText{}, fmt.Errorf("length is %d: %w", n, ErrTooLongCommunityPostText)
-	}
-
-	return CommunityPostText{value: s}, nil
-}
-
-func (t CommunityPostText) MarshalJSON() ([]byte, error) {
-	return json.Marshal(t.value)
-}
-
-func (t *CommunityPostText) UnmarshalJSON(bytes []byte) error {
-	return json.Unmarshal(bytes, &t.value)
 }
 
 // --- COMMUNITY POST RICH ---
