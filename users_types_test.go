@@ -60,7 +60,10 @@ func TestUsersTypes(t *testing.T) {
 		require.Equal(t, MockUserDescription("something"), desc)
 		require.Equal(t, "something", desc.Value())
 
-		_, err = NewUserDescription(strings.Repeat("1", 4096))
+		_, err = NewUserDescription(strings.Repeat("1", 10240))
+		require.NoError(t, err)
+
+		_, err = NewUserDescription(strings.Repeat("😀", 5121))
 		require.Error(t, err)
 		require.ErrorIs(t, err, ErrTooLongUserDescription)
 

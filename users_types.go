@@ -3,11 +3,12 @@ package sdk
 import (
 	"encoding/json"
 	"fmt"
+	"unicode/utf16"
 )
 
 var (
 	ErrTooLongNickname        = fmt.Errorf("nickname must be less than 256 characters length")
-	ErrTooLongUserDescription = fmt.Errorf("user description must be less than 1024 characters length")
+	ErrTooLongUserDescription = fmt.Errorf("user description must be at most 10240 characters long")
 	ErrTooLongInterest        = fmt.Errorf("interest must be less than 64 characters length")
 	ErrTooMuchInterests       = fmt.Errorf("maximum amount of interests is 100")
 	ErrTooLongSocialLink      = fmt.Errorf("social link must be less than 2048 characters length")
@@ -63,14 +64,15 @@ func (d UserDescription) Value() string {
 	return d.value
 }
 
-// NewUserDescription creates new UserDescription or returns an error if description is more than 1024.
+// NewUserDescription creates new UserDescription or returns an error if description is empty or longer than 10240
+// UTF-16 code units.
 func NewUserDescription(s string) (UserDescription, error) {
 	if s == "" {
 		return UserDescription{}, ErrEmptyUserDescription
 	}
 
-	if len(s) > 1024 {
-		return UserDescription{}, fmt.Errorf("length is %d: %w", len(s), ErrTooLongUserDescription)
+	if n := len(utf16.Encode([]rune(s))); n > 10240 {
+		return UserDescription{}, fmt.Errorf("length is %d: %w", n, ErrTooLongUserDescription)
 	}
 
 	return UserDescription{value: s}, nil
