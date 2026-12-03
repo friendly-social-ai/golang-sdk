@@ -29,16 +29,17 @@ func TestPostCommunity_Success(t *testing.T) {
 		MatchHeader("Content-Type", "application/json").
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
-		JSON(`{"text":"hello"}`).
+		JSON(`{"rich":{"markdown":"hello","entities":{}}}`).
 		Reply(200).
-		JSON(`{"id":5,"accessHash":"hash"}`)
+		JSON(`{"type":"plain","id":5,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":1},"edited":false}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	post, err := client.PostCommunity(context.Background(), auth, MockCommunityPostText("hello"), nil)
+	post, err := client.PostCommunity(context.Background(), auth, MockCommunityPostRich("hello", nil), nil)
 
 	require.NoError(t, err)
-	require.Equal(t, &CommunityPostDescriptor{Id: MockCommunityPostId(5), AccessHash: MockCommunityPostAccessHash("hash")}, post)
+	expected := mockCommunityPost(5, 1, "hello")
+	require.Equal(t, &expected, post)
 }
 
 func TestPostCommunity_Reply(t *testing.T) {
@@ -46,14 +47,14 @@ func TestPostCommunity_Reply(t *testing.T) {
 
 	gock.New("https://api.getfriend.ly").
 		Post("/community").
-		JSON(`{"text":"hello","replyTo":{"id":4,"accessHash":"parent"}}`).
+		JSON(`{"rich":{"markdown":"hello","entities":{}},"replyTo":{"post":{"id":4,"accessHash":"parent"},"continueThread":false}}`).
 		Reply(200).
-		JSON(`{"id":5,"accessHash":"hash"}`)
+		JSON(`{"type":"plain","id":5,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":1},"edited":false}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
 	replyTo := &CommunityPostDescriptor{Id: MockCommunityPostId(4), AccessHash: MockCommunityPostAccessHash("parent")}
-	_, err := client.PostCommunity(context.Background(), auth, MockCommunityPostText("hello"), replyTo)
+	_, err := client.PostCommunity(context.Background(), auth, MockCommunityPostRich("hello", nil), replyTo)
 
 	require.NoError(t, err)
 }
@@ -63,17 +64,18 @@ func TestContinueCommunityThread_Success(t *testing.T) {
 
 	gock.New("https://api.getfriend.ly").
 		Post("/community").
-		JSON(`{"text":"hello","replyTo":{"id":4,"accessHash":"parent"},"continueThread":true}`).
+		JSON(`{"rich":{"markdown":"hello","entities":{}},"replyTo":{"post":{"id":4,"accessHash":"parent"},"continueThread":true}}`).
 		Reply(200).
-		JSON(`{"id":5,"accessHash":"hash"}`)
+		JSON(`{"type":"plain","id":5,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":1},"edited":false}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
 	replyTo := CommunityPostDescriptor{Id: MockCommunityPostId(4), AccessHash: MockCommunityPostAccessHash("parent")}
-	post, err := client.ContinueCommunityThread(context.Background(), auth, MockCommunityPostText("hello"), replyTo)
+	post, err := client.ContinueCommunityThread(context.Background(), auth, MockCommunityPostRich("hello", nil), replyTo)
 
 	require.NoError(t, err)
-	require.Equal(t, &CommunityPostDescriptor{Id: MockCommunityPostId(5), AccessHash: MockCommunityPostAccessHash("hash")}, post)
+	expected := mockCommunityPost(5, 1, "hello")
+	require.Equal(t, &expected, post)
 }
 
 func TestPostCommunity_Failed(t *testing.T) {
@@ -84,7 +86,7 @@ func TestPostCommunity_Failed(t *testing.T) {
 		Reply(400)
 
 	client := NewClient()
-	_, err := client.PostCommunity(context.Background(), nil, MockCommunityPostText("hello"), nil)
+	_, err := client.PostCommunity(context.Background(), nil, MockCommunityPostRich("hello", nil), nil)
 	require.Error(t, err)
 }
 

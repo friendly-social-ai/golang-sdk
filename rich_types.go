@@ -58,3 +58,16 @@ type RichEntityDetails struct {
 	Type string       `json:"type"`
 	User *UserDetails `json:"user"`
 }
+
+// --- RICH ENTITY PAYLOAD ---
+
+// RichEntityPayload represents entity of rich text to send. Type "mention" mentions UserId.
+type RichEntityPayload struct {
+	Type   string `json:"type"`
+	UserId UserId `json:"userId"`
+}
+
+// NewRichMention creates RichEntityPayload that mentions user id.
+func NewRichMention(id UserId) RichEntityPayload {
+	return RichEntityPayload{Type: "mention", UserId: id}
+}

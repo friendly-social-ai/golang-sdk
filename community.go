@@ -65,9 +65,13 @@ type CommunityPostDetails struct {
 }
 
 type communityPostRequest struct {
-	Text           CommunityPostText        `json:"text"`
-	ReplyTo        *CommunityPostDescriptor `json:"replyTo,omitempty"`
-	ContinueThread bool                     `json:"continueThread,omitempty"`
+	Rich    CommunityPostRich     `json:"rich"`
+	ReplyTo *communityPostReplyTo `json:"replyTo,omitempty"`
+}
+
+type communityPostReplyTo struct {
+	Post           CommunityPostDescriptor `json:"post"`
+	ContinueThread bool                    `json:"continueThread"`
 }
 
 type communityEditRequest struct {
@@ -82,19 +86,24 @@ func cursorPath(path string, cursor *CursorId) string {
 	return path + "/" + cursor.value
 }
 
-// PostCommunity creates community post with provided text, as a reply when replyTo is not nil.
-func (c *Client) PostCommunity(ctx context.Context, auth *Authorization, text CommunityPostText, replyTo *CommunityPostDescriptor) (*CommunityPostDescriptor, error) {
-	return c.postCommunity(ctx, auth, communityPostRequest{Text: text, ReplyTo: replyTo})
+// PostCommunity creates community post with provided rich text, as a reply when replyTo is not nil, and returns it.
+func (c *Client) PostCommunity(ctx context.Context, auth *Authorization, rich CommunityPostRich, replyTo *CommunityPostDescriptor) (*CommunityPost, error) {
+	req := communityPostRequest{Rich: rich}
+	if replyTo != nil {
+		req.ReplyTo = &communityPostReplyTo{Post: *replyTo}
+	}
+
+	return c.postCommunity(ctx, auth, req)
 }
 
 // ContinueCommunityThread replies to replyTo as the end of its thread. When the thread went on since replyTo was read,
-// the reply goes to its latest post instead. When the thread split, the reply goes to replyTo.
-func (c *Client) ContinueCommunityThread(ctx context.Context, auth *Authorization, text CommunityPostText, replyTo CommunityPostDescriptor) (*CommunityPostDescriptor, error) {
-	return c.postCommunity(ctx, auth, communityPostRequest{Text: text, ReplyTo: &replyTo, ContinueThread: true})
+// the reply goes to its latest post instead. When the thread split, the reply goes to replyTo. Returns the reply.
+func (c *Client) ContinueCommunityThread(ctx context.Context, auth *Authorization, rich CommunityPostRich, replyTo CommunityPostDescriptor) (*CommunityPost, error) {
+	return c.postCommunity(ctx, auth, communityPostRequest{Rich: rich, ReplyTo: &communityPostReplyTo{Post: replyTo, ContinueThread: true}})
 }
 
-func (c *Client) postCommunity(ctx context.Context, auth *Authorization, req communityPostRequest) (*CommunityPostDescriptor, error) {
-	var resp CommunityPostDescriptor
+func (c *Client) postCommunity(ctx context.Context, auth *Authorization, req communityPostRequest) (*CommunityPost, error) {
+	var resp CommunityPost
 	err := c.do(ctx, auth, "POST", "/community", req, &resp)
 	if err != nil {
 		return nil, fmt.Errorf("failed to post community: %w", err)

@@ -3,6 +3,7 @@ package sdk
 import (
 	"encoding/json"
 	"fmt"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -10,6 +11,9 @@ var (
 	ErrCommunityPostAccessHashLengthMustBe256 = fmt.Errorf("community post access hash must be 256 characters long")
 	ErrEmptyCommunityPostText                 = fmt.Errorf("community post text must not be empty")
 	ErrTooLongCommunityPostText               = fmt.Errorf("community post text must be at most 4096 characters long")
+	ErrEmptyCommunityPostRich                 = fmt.Errorf("community post markdown must not be empty")
+	ErrTooLongCommunityPostRich               = fmt.Errorf("community post markdown must be at most 10240 characters long")
+	ErrTooManyCommunityPostEntities           = fmt.Errorf("community post must have at most 1000 entities")
 )
 
 // --- COMMUNITY POST ID ---
@@ -97,6 +101,45 @@ func (t CommunityPostText) MarshalJSON() ([]byte, error) {
 
 func (t *CommunityPostText) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &t.value)
+}
+
+// --- COMMUNITY POST RICH ---
+
+// CommunityPostRich represents rich text of community post to send. Its markdown refers to each of its entities by
+// RichEntityId.Markdown.
+type CommunityPostRich struct {
+	markdown string
+	entities map[RichEntityId]RichEntityPayload
+}
+
+// NewCommunityPostRich creates new CommunityPostRich or returns an error if markdown is empty or longer than 10240
+// UTF-16 code units, or if there are more than 1000 entities.
+func NewCommunityPostRich(markdown string, entities map[RichEntityId]RichEntityPayload) (CommunityPostRich, error) {
+	if markdown == "" {
+		return CommunityPostRich{}, ErrEmptyCommunityPostRich
+	}
+
+	if n := len(utf16.Encode([]rune(markdown))); n > 10240 {
+		return CommunityPostRich{}, fmt.Errorf("length is %d: %w", n, ErrTooLongCommunityPostRich)
+	}
+
+	if len(entities) > 1000 {
+		return CommunityPostRich{}, fmt.Errorf("count is %d: %w", len(entities), ErrTooManyCommunityPostEntities)
+	}
+
+	return CommunityPostRich{markdown: markdown, entities: entities}, nil
+}
+
+func (r CommunityPostRich) MarshalJSON() ([]byte, error) {
+	entities := r.entities
+	if entities == nil {
+		entities = map[RichEntityId]RichEntityPayload{}
+	}
+
+	return json.Marshal(struct {
+		Markdown string                             `json:"markdown"`
+		Entities map[RichEntityId]RichEntityPayload `json:"entities"`
+	}{r.markdown, entities})
 }
 
 // --- CURSOR ID ---

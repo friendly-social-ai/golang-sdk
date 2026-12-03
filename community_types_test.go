@@ -20,6 +20,10 @@ func MockCommunityPostText(s string) CommunityPostText {
 	return CommunityPostText{value: s}
 }
 
+func MockCommunityPostRich(markdown string, entities map[RichEntityId]RichEntityPayload) CommunityPostRich {
+	return CommunityPostRich{markdown: markdown, entities: entities}
+}
+
 func MockCursorId(s string) CursorId {
 	return CursorId{value: s}
 }
@@ -86,6 +90,40 @@ func TestCommunityTypes(t *testing.T) {
 		err = json.Unmarshal(data, &loadedText)
 		require.NoError(t, err)
 		require.Equal(t, text, loadedText)
+	})
+
+	t.Run("CommunityPostRich", func(t *testing.T) {
+		rich, err := NewCommunityPostRich("hello", nil)
+		require.NoError(t, err)
+		require.Equal(t, MockCommunityPostRich("hello", nil), rich)
+
+		_, err = NewCommunityPostRich(strings.Repeat("1", 10240), nil)
+		require.NoError(t, err)
+
+		_, err = NewCommunityPostRich(strings.Repeat("😀", 5121), nil)
+		require.Error(t, err)
+		require.ErrorIs(t, err, ErrTooLongCommunityPostRich)
+
+		_, err = NewCommunityPostRich("", nil)
+		require.Error(t, err)
+		require.ErrorIs(t, err, ErrEmptyCommunityPostRich)
+
+		entities := map[RichEntityId]RichEntityPayload{}
+		for i := range 1001 {
+			entities[NewRichEntityId(int64(i))] = NewRichMention(MockUserId(1))
+		}
+		_, err = NewCommunityPostRich("hello", entities)
+		require.Error(t, err)
+		require.ErrorIs(t, err, ErrTooManyCommunityPostEntities)
+
+		data, err := json.Marshal(rich)
+		require.NoError(t, err)
+		require.Equal(t, `{"markdown":"hello","entities":{}}`, string(data))
+
+		mention := MockCommunityPostRich("hi "+NewRichEntityId(0).Markdown(), map[RichEntityId]RichEntityPayload{NewRichEntityId(0): NewRichMention(MockUserId(3))})
+		data, err = json.Marshal(mention)
+		require.NoError(t, err)
+		require.Equal(t, `{"markdown":"hi ![](friendly://entity?id=0)","entities":{"0":{"type":"mention","userId":3}}}`, string(data))
 	})
 
 	t.Run("CursorId", func(t *testing.T) {
