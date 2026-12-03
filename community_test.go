@@ -10,14 +10,13 @@ import (
 )
 
 func mockCommunityPost(id int64, owner int64, text string) CommunityPost {
-	postText := MockCommunityPostText(text)
 	return CommunityPost{
 		Type:          "plain",
 		Id:            MockCommunityPostId(id),
 		AccessHash:    MockCommunityPostAccessHash("hash"),
 		Instant:       time.Date(2026, 10, 6, 8, 40, 32, 308976000, time.UTC),
 		ReplyPreviews: []UserDetails{},
-		Text:          &postText,
+		Rich:          &RichDetails{Markdown: text, Entities: map[RichEntityId]RichEntityDetails{}},
 		Owner:         &UserDetails{Id: MockUserId(owner)},
 	}
 }
@@ -98,7 +97,7 @@ func TestListCommunity_Success(t *testing.T) {
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
 		Reply(200).
-		JSON(`{"data":[{"id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"text":"hello","owner":{"id":2},"edited":false}],"nextId":"next"}`)
+		JSON(`{"data":[{"id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false}],"nextId":"next"}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
@@ -151,12 +150,12 @@ func TestGetCommunityPost_Success(t *testing.T) {
 		MatchHeader("X-Token", "token").
 		Reply(200).
 		JSON(`{
-			"post":{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"text":"hello","owner":{"id":2},"edited":false},
+			"post":{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false},
 			"replies":{"data":[
-				{"type":"single","post":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"text":"single","owner":{"id":3},"edited":false}},
+				{"type":"single","post":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"single","entities":{}},"owner":{"id":3},"edited":false}},
 				{"type":"thread","thread":[
 					{"type":"deleted","id":9,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[]},
-					{"type":"plain","id":10,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"text":"thread","owner":{"id":2},"edited":true}
+					{"type":"plain","id":10,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"thread","entities":{}},"owner":{"id":2},"edited":true}
 				]}
 			],"nextId":null},
 			"upstream":[]
@@ -215,7 +214,7 @@ func TestGetCommunityReplies_Success(t *testing.T) {
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
 		Reply(200).
-		JSON(`{"data":[{"type":"single","post":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"text":"single","owner":{"id":3},"edited":false}}],"nextId":null}`)
+		JSON(`{"data":[{"type":"single","post":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"single","entities":{}},"owner":{"id":3},"edited":false}}],"nextId":null}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
@@ -304,7 +303,7 @@ func TestListCommunity_NewUnreadId(t *testing.T) {
 	gock.New("https://api.getfriend.ly").
 		Get("/community/list").
 		Reply(200).
-		JSON(`{"data":[{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"newUnreadId":9,"text":"hello","owner":{"id":2},"edited":false}],"nextId":null}`)
+		JSON(`{"data":[{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"newUnreadId":9,"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false}],"nextId":null}`)
 
 	client := NewClient()
 	page, err := client.ListCommunity(context.Background(), nil, nil)
@@ -312,6 +311,26 @@ func TestListCommunity_NewUnreadId(t *testing.T) {
 	require.NoError(t, err)
 	expected := MockCommunityPostId(9)
 	require.Equal(t, &expected, page.Data[0].NewUnreadId)
+}
+
+func TestListCommunity_Mention(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/community/list").
+		Reply(200).
+		JSON(`{"data":[{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hi ![](friendly://entity?id=0)","entities":{"0":{"type":"mention","user":{"id":3,"nickname":"bob"}}}},"owner":{"id":2},"edited":false}],"nextId":null}`)
+
+	client := NewClient()
+	page, err := client.ListCommunity(context.Background(), nil, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, &RichDetails{
+		Markdown: "hi ![](friendly://entity?id=0)",
+		Entities: map[RichEntityId]RichEntityDetails{
+			MockRichEntityId(0): {Type: "mention", User: &UserDetails{Id: MockUserId(3), Nickname: MockNickname("bob")}},
+		},
+	}, page.Data[0].Rich)
 }
 
 func TestReadCommunityPost_Success(t *testing.T) {

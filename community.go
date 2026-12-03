@@ -18,7 +18,7 @@ type Cursor[T any] struct {
 	NextId *CursorId `json:"nextId"`
 }
 
-// CommunityPost represents community post. Text and Owner are nil when post is deleted. NewUnreadId is nil when there is no unread reply.
+// CommunityPost represents community post. Rich and Owner are nil when post is deleted. NewUnreadId is nil when there is no unread reply.
 type CommunityPost struct {
 	Type          string                  `json:"type"`
 	Id            CommunityPostId         `json:"id"`
@@ -26,7 +26,7 @@ type CommunityPost struct {
 	Instant       time.Time               `json:"instant"`
 	ReplyPreviews []UserDetails           `json:"replyPreviews"`
 	NewUnreadId   *CommunityPostId        `json:"newUnreadId"`
-	Text          *CommunityPostText      `json:"text"`
+	Rich          *RichDetails            `json:"rich"`
 	Owner         *UserDetails            `json:"owner"`
 	Edited        bool                    `json:"edited"`
 }

@@ -17,7 +17,7 @@ func TestListActivity_Success(t *testing.T) {
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
 		Reply(200).
-		JSON(`{"data":[{"type":"new_reply","id":5,"instant":"2026-10-06T09:30:47.408013Z","isRead":false,"post":{"id":7,"accessHash":"hash","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"text":"hello","owner":{"id":2},"edited":false}}],"nextId":"next"}`)
+		JSON(`{"data":[{"type":"new_reply","id":5,"instant":"2026-10-06T09:30:47.408013Z","isRead":false,"post":{"id":7,"accessHash":"hash","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false}}],"nextId":"next"}`)
 
 	client := NewClient()
 	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
@@ -26,7 +26,6 @@ func TestListActivity_Success(t *testing.T) {
 	require.NoError(t, err)
 
 	instant := time.Date(2026, 10, 6, 9, 30, 47, 408013000, time.UTC)
-	text := MockCommunityPostText("hello")
 	next := MockCursorId("next")
 	require.Equal(t, &Cursor[Activity]{
 		Data: []Activity{{
@@ -38,7 +37,7 @@ func TestListActivity_Success(t *testing.T) {
 				AccessHash:    MockCommunityPostAccessHash("hash"),
 				Instant:       instant,
 				ReplyPreviews: []UserDetails{},
-				Text:          &text,
+				Rich:          &RichDetails{Markdown: "hello", Entities: map[RichEntityId]RichEntityDetails{}},
 				Owner:         &UserDetails{Id: MockUserId(2)},
 			},
 		}},
@@ -52,7 +51,7 @@ func TestListActivity_IndirectReplies(t *testing.T) {
 	gock.New("https://api.getfriend.ly").
 		Get("/activity/list").
 		Reply(200).
-		JSON(`{"data":[{"type":"indirect_replies","id":5,"instant":"2026-10-06T09:30:47.408013Z","isRead":false,"post":{"type":"plain","id":7,"accessHash":"root","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"newUnreadId":9,"text":"root","owner":{"id":2},"edited":false},"commonDenominator":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"newUnreadId":9,"text":"reply","owner":{"id":3},"edited":false}}],"nextId":null}`)
+		JSON(`{"data":[{"type":"indirect_replies","id":5,"instant":"2026-10-06T09:30:47.408013Z","isRead":false,"post":{"type":"plain","id":7,"accessHash":"root","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"newUnreadId":9,"rich":{"markdown":"root","entities":{}},"owner":{"id":2},"edited":false},"commonDenominator":{"type":"plain","id":8,"accessHash":"hash","instant":"2026-10-06T09:30:47.408013Z","replyPreviews":[],"newUnreadId":9,"rich":{"markdown":"reply","entities":{}},"owner":{"id":3},"edited":false}}],"nextId":null}`)
 
 	client := NewClient()
 	page, err := client.ListActivity(context.Background(), nil, nil)
