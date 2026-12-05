@@ -22,11 +22,13 @@ type Cursor[T any] struct {
 }
 
 // CommunityPost represents community post. Rich and Owner are nil when post is deleted. NewUnreadId is nil when there is no unread reply.
+// Private post is visible only to its owner and to users mentioned in its thread.
 type CommunityPost struct {
 	Type          string                  `json:"type"`
 	Id            CommunityPostId         `json:"id"`
 	AccessHash    CommunityPostAccessHash `json:"accessHash"`
 	Instant       time.Time               `json:"instant"`
+	Private       bool                    `json:"private"`
 	ReplyPreviews []UserDetails           `json:"replyPreviews"`
 	NewUnreadId   *CommunityPostId        `json:"newUnreadId"`
 	Rich          *RichDetails            `json:"rich"`
