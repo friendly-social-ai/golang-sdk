@@ -59,6 +59,25 @@ func TestPostCommunity_Reply(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestPostPrivateCommunity_Success(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community").
+		JSON(`{"rich":{"markdown":"hello","entities":{}},"private":true}`).
+		Reply(200).
+		JSON(`{"type":"plain","id":5,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","private":true,"replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":1},"edited":false}`)
+
+	client := NewClient()
+	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	post, err := client.PostPrivateCommunity(context.Background(), auth, MockCommunityPostRich("hello", nil))
+
+	require.NoError(t, err)
+	expected := mockCommunityPost(5, 1, "hello")
+	expected.Private = true
+	require.Equal(t, &expected, post)
+}
+
 func TestContinueCommunityThread_Success(t *testing.T) {
 	defer gock.Off()
 

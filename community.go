@@ -72,6 +72,7 @@ type CommunityPostDetails struct {
 type communityPostRequest struct {
 	Rich    CommunityPostRich     `json:"rich"`
 	ReplyTo *communityPostReplyTo `json:"replyTo,omitempty"`
+	Private bool                  `json:"private,omitempty"`
 }
 
 type communityPostReplyTo struct {
@@ -120,6 +121,12 @@ func (c *Client) PostCommunity(ctx context.Context, auth *Authorization, rich Co
 	}
 
 	return c.postCommunity(ctx, auth, req)
+}
+
+// PostPrivateCommunity creates community post visible only to Authorization and users mentioned in its thread, and returns it.
+// Replies can't be private.
+func (c *Client) PostPrivateCommunity(ctx context.Context, auth *Authorization, rich CommunityPostRich) (*CommunityPost, error) {
+	return c.postCommunity(ctx, auth, communityPostRequest{Rich: rich, Private: true})
 }
 
 // ContinueCommunityThread replies to replyTo as the end of its thread. When the thread went on since replyTo was read,
