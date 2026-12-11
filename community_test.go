@@ -150,6 +150,56 @@ func TestListCommunity_Success(t *testing.T) {
 	require.False(t, page.Data[0].Deleted())
 }
 
+func TestListUserCommunity_Success(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/community/from/2/hash").
+		MatchHeader("X-User-Id", "1").
+		MatchHeader("X-Token", "token").
+		Reply(200).
+		JSON(`{"data":[{"id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false}],"nextId":"next"}`)
+
+	client := NewClient()
+	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	page, err := client.ListUserCommunity(context.Background(), auth, MockUserId(2), MockUserAccessHash("hash"), nil)
+
+	require.NoError(t, err)
+
+	post := mockCommunityPost(7, 2, "hello")
+	post.Type = ""
+	next := MockCursorId("next")
+	require.Equal(t, &Cursor[CommunityPost]{Data: []CommunityPost{post}, NextId: &next}, page)
+}
+
+func TestListUserCommunity_Cursor(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/community/from/2/hash/next").
+		Reply(200).
+		JSON(`{"data":[],"nextId":null}`)
+
+	client := NewClient()
+	cursor := MockCursorId("next")
+	page, err := client.ListUserCommunity(context.Background(), nil, MockUserId(2), MockUserAccessHash("hash"), &cursor)
+
+	require.NoError(t, err)
+	require.Equal(t, &Cursor[CommunityPost]{Data: []CommunityPost{}}, page)
+}
+
+func TestListUserCommunity_NotFriend(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/community/from/2/hash").
+		Reply(404)
+
+	client := NewClient()
+	_, err := client.ListUserCommunity(context.Background(), nil, MockUserId(2), MockUserAccessHash("hash"), nil)
+	require.Error(t, err)
+}
+
 func TestListCommunity_Cursor(t *testing.T) {
 	defer gock.Off()
 

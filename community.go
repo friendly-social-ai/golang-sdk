@@ -160,6 +160,20 @@ func (c *Client) ListCommunity(ctx context.Context, auth *Authorization, cursor 
 	return &resp, nil
 }
 
+// ListUserCommunity returns page of top-level community posts of provided user starting from cursor, or the first page
+// when cursor is nil. Authorization can list only its own posts and posts of its friends.
+func (c *Client) ListUserCommunity(ctx context.Context, auth *Authorization, userId UserId, accessHash UserAccessHash, cursor *CursorId) (*Cursor[CommunityPost], error) {
+	path := fmt.Sprintf("/community/from/%d/%s", userId.value, accessHash.value)
+
+	var resp Cursor[CommunityPost]
+	err := c.do(ctx, auth, "GET", cursorPath(path, cursor), nil, &resp)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list user community: %w", err)
+	}
+
+	return &resp, nil
+}
+
 // GetCommunityPost returns CommunityPostDetails for provided descriptor.
 func (c *Client) GetCommunityPost(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) (*CommunityPostDetails, error) {
 	var resp CommunityPostDetails
