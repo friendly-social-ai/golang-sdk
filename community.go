@@ -234,3 +234,24 @@ func (c *Client) ReadCommunityPost(ctx context.Context, auth *Authorization, pos
 
 	return nil
 }
+
+// ShareCommunityPost shares post with Authorization's friends and subscribes Authorization to it.
+// Authorization can't share private posts, replies or its own posts.
+func (c *Client) ShareCommunityPost(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) error {
+	err := c.do(ctx, auth, "POST", fmt.Sprintf("/community/%d/%s/share", post.Id.value, post.AccessHash.value), nil, nil)
+	if err != nil {
+		return fmt.Errorf("failed to share community post: %w", err)
+	}
+
+	return nil
+}
+
+// UnshareCommunityPost removes Authorization's share of post.
+func (c *Client) UnshareCommunityPost(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) error {
+	err := c.do(ctx, auth, "POST", fmt.Sprintf("/community/%d/%s/unshare", post.Id.value, post.AccessHash.value), nil, nil)
+	if err != nil {
+		return fmt.Errorf("failed to unshare community post: %w", err)
+	}
+
+	return nil
+}

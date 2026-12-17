@@ -469,3 +469,61 @@ func TestReadCommunityPost_Failed(t *testing.T) {
 	err := client.ReadCommunityPost(context.Background(), nil, post)
 	require.Error(t, err)
 }
+
+func TestShareCommunityPost_Success(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community/7/hash/share").
+		MatchHeader("X-User-Id", "1").
+		MatchHeader("X-Token", "token").
+		Reply(200)
+
+	client := NewClient()
+	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	post := CommunityPostDescriptor{Id: MockCommunityPostId(7), AccessHash: MockCommunityPostAccessHash("hash")}
+	err := client.ShareCommunityPost(context.Background(), auth, post)
+	require.NoError(t, err)
+}
+
+func TestShareCommunityPost_Failed(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community/7/hash/share").
+		Reply(403)
+
+	client := NewClient()
+	post := CommunityPostDescriptor{Id: MockCommunityPostId(7), AccessHash: MockCommunityPostAccessHash("hash")}
+	err := client.ShareCommunityPost(context.Background(), nil, post)
+	require.Error(t, err)
+}
+
+func TestUnshareCommunityPost_Success(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community/7/hash/unshare").
+		MatchHeader("X-User-Id", "1").
+		MatchHeader("X-Token", "token").
+		Reply(200)
+
+	client := NewClient()
+	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	post := CommunityPostDescriptor{Id: MockCommunityPostId(7), AccessHash: MockCommunityPostAccessHash("hash")}
+	err := client.UnshareCommunityPost(context.Background(), auth, post)
+	require.NoError(t, err)
+}
+
+func TestUnshareCommunityPost_Failed(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/community/7/hash/unshare").
+		Reply(404)
+
+	client := NewClient()
+	post := CommunityPostDescriptor{Id: MockCommunityPostId(7), AccessHash: MockCommunityPostAccessHash("hash")}
+	err := client.UnshareCommunityPost(context.Background(), nil, post)
+	require.Error(t, err)
+}
