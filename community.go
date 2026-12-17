@@ -23,6 +23,7 @@ type Cursor[T any] struct {
 
 // CommunityPost represents community post. Rich and Owner are nil when post is deleted. NewUnreadId is nil when there is no unread reply.
 // Private post is visible only to its owner and to users mentioned in its thread.
+// SharedBy lists up to 10 users who shared the post, newest first. It includes only Authorization and its friends.
 type CommunityPost struct {
 	Type          string                  `json:"type"`
 	Id            CommunityPostId         `json:"id"`
@@ -31,6 +32,7 @@ type CommunityPost struct {
 	Private       bool                    `json:"private"`
 	ReplyPreviews []UserDetails           `json:"replyPreviews"`
 	NewUnreadId   *CommunityPostId        `json:"newUnreadId"`
+	SharedBy      []UserDetails           `json:"sharedBy"`
 	Rich          *RichDetails            `json:"rich"`
 	Owner         *UserDetails            `json:"owner"`
 	Edited        bool                    `json:"edited"`

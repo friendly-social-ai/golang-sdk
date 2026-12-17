@@ -406,6 +406,21 @@ func TestListCommunity_NewUnreadId(t *testing.T) {
 	require.Equal(t, &expected, page.Data[0].NewUnreadId)
 }
 
+func TestListCommunity_SharedBy(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/community/list").
+		Reply(200).
+		JSON(`{"data":[{"type":"plain","id":7,"accessHash":"hash","instant":"2026-10-06T08:40:32.308976Z","replyPreviews":[],"sharedBy":[{"id":3,"nickname":"bob"}],"rich":{"markdown":"hello","entities":{}},"owner":{"id":2},"edited":false}],"nextId":null}`)
+
+	client := NewClient()
+	page, err := client.ListCommunity(context.Background(), nil, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, []UserDetails{{Id: MockUserId(3), Nickname: MockNickname("bob")}}, page.Data[0].SharedBy)
+}
+
 func TestListCommunity_Mention(t *testing.T) {
 	defer gock.Off()
 
